@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Maze Generator & Solver</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+      }
+
+      .container {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        padding: 30px;
+        max-width: 1200px;
+        width: 100%;
+      }
+
+      h1 {
+        text-align: center;
+        color: #667eea;
+        margin-bottom: 30px;
+        font-size: 2.5em;
+        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+      }
+
+      .controls {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 30px;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+      }
+
+      .control-group {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+
+      label {
+        font-weight: 600;
+        color: #333;
+      }
+
+      input[type="number"] {
+        width: 80px;
+        padding: 8px 12px;
+        border: 2px solid #ddd;
+        border-radius: 8px;
+        font-size: 14px;
+        transition: border 0.3s;
+      }
+
+      input[type="number"]:focus {
+        outline: none;
+        border-color: #667eea;
+      }
+
+      button {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      .btn-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+      }
+
+      .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+      }
+
+      .btn-success {
+        background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        color: white;
+      }
+
+      .btn-success:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(56, 239, 125, 0.4);
+      }
+
+      .btn-info {
+        background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        color: white;
+      }
+
+      .btn-info:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(79, 172, 254, 0.4);
+      }
+
+      .btn-warning {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        color: white;
+      }
+
+      .btn-warning:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(240, 147, 251, 0.4);
+      }
+
+      .maze-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin-bottom: 20px;
+        background: #f8f9fa;
+        border-radius: 15px;
+        padding: 20px;
+        min-height: 400px;
+      }
+
+      #mazeCanvas {
+        border: 3px solid #667eea;
+        border-radius: 10px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        background: white;
+      }
+
+      .stats {
+        display: flex;
+        gap: 20px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+
+      .stat-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 15px 25px;
+        border-radius: 10px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        min-width: 150px;
+        text-align: center;
+      }
+
+      .stat-label {
+        font-size: 12px;
+        opacity: 0.9;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+
+      .stat-value {
+        font-size: 24px;
+        font-weight: bold;
+        margin-top: 5px;
+      }
+
+      .legend {
+        display: flex;
+        gap: 20px;
+        justify-content: center;
+        margin-top: 20px;
+        flex-wrap: wrap;
+      }
+
+      .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+        color: #333;
+      }
+
+      .legend-box {
+        width: 20px;
+        height: 20px;
+        border-radius: 4px;
+        border: 2px solid #333;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>🧩 Maze Generator & Solver</h1>
+
+      <div class="controls">
+        <div class="control-group">
+          <label for="rows">Rows:</label>
+          <input type="number" id="rows" min="5" max="51" value="21" step="2" />
+        </div>
+
+        <div class="control-group">
+          <label for="cols">Cols:</label>
+          <input type="number" id="cols" min="5" max="51" value="21" step="2" />
+        </div>
+
+        <button class="btn-primary" onclick="generateMaze()">
+          Generate Maze
+        </button>
+        <button class="btn-success" onclick="solveMaze('dfs')">
+          Solve with DFS
+        </button>
+        <button class="btn-info" onclick="solveMaze('bfs')">
+          Solve with BFS
+        </button>
+        <button class="btn-warning" onclick="solveMaze('backtrack')">
+          Solve with Backtracking
+        </button>
+      </div>
+
+      <div class="maze-container">
+        <canvas id="mazeCanvas"></canvas>
+      </div>
+
+      <div class="stats">
+        <div class="stat-card">
+          <div class="stat-label">Algorithm</div>
+          <div class="stat-value" id="algorithm">-</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Path Length</div>
+          <div class="stat-value" id="pathLength">-</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Time (ms)</div>
+          <div class="stat-value" id="time">-</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Nodes Explored</div>
+          <div class="stat-value" id="nodesExplored">-</div>
+        </div>
+      </div>
+
+      <div class="legend">
+        <div class="legend-item">
+          <div class="legend-box" style="background: #2c3e50"></div>
+          <span>Wall</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-box" style="background: white"></div>
+          <span>Path</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-box" style="background: #27ae60"></div>
+          <span>Start</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-box" style="background: #e74c3c"></div>
+          <span>End</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-box" style="background: #f39c12"></div>
+          <span>Solution</span>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const canvas = document.getElementById("mazeCanvas");
+      const ctx = canvas.getContext("2d");
+
+      let maze = [];
+      let rows = 21;
+      let cols = 21;
+      let cellSize = 20;
+      let start = { x: 1, y: 1 };
+      let end = { x: 0, y: 0 };
+
+      const dx = [0, 1, 0, -1];
+      const dy = [1, 0, -1, 0];
+
+      function generateMaze() {
+        rows = parseInt(document.getElementById("rows").value);
+        cols = parseInt(document.getElementById("cols").value);
+
+        if (rows % 2 === 0) rows++;
+        if (cols % 2 === 0) cols++;
+
+        document.getElementById("rows").value = rows;
+        document.getElementById("cols").value = cols;
+
+        maze = Array(rows)
+          .fill()
+          .map(() => Array(cols).fill(1));
+        start = { x: 1, y: 1 };
+        end = { x: rows - 2, y: cols - 2 };
+
+        cellSize = Math.min(20, Math.floor(700 / Math.max(rows, cols)));
+        canvas.width = cols * cellSize;
+        canvas.height = rows * cellSize;
+
+        const stack = [];
+        const visited = Array(rows)
+          .fill()
+          .map(() => Array(cols).fill(false));
+
+        stack.push(start);
+        visited[start.x][start.y] = true;
+        maze[start.x][start.y] = 0;
+
+        while (stack.length > 0) {
+          const current = stack[stack.length - 1];
+          const neighbors = [];
+
+          for (let i = 0; i < 4; i++) {
+            const nx = current.x + dx[i] * 2;
+            const ny = current.y + dy[i] * 2;
+
+            if (
+              nx > 0 &&
+              nx < rows - 1 &&
+              ny > 0 &&
+              ny < cols - 1 &&
+              !visited[nx][ny]
+            ) {
+              neighbors.push({ x: nx, y: ny, dir: i });
+            }
+          }
+
+          if (neighbors.length > 0) {
+            const next =
+              neighbors[Math.floor(Math.random() * neighbors.length)];
+
+            maze[current.x + dx[next.dir]][current.y + dy[next.dir]] = 0;
+            maze[next.x][next.y] = 0;
+
+            visited[next.x][next.y] = true;
+            stack.push({ x: next.x, y: next.y });
+          } else {
+            stack.pop();
+          }
+        }
+
+        maze[start.x][start.y] = 0;
+        maze[end.x][end.y] = 0;
+
+        drawMaze();
+
+        document.getElementById("algorithm").textContent = "-";
+        document.getElementById("pathLength").textContent = "-";
+        document.getElementById("time").textContent = "-";
+        document.getElementById("nodesExplored").textContent = "-";
+      }
+
+      function drawMaze(path = [], visited = []) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = 0; i < rows; i++) {
+          for (let j = 0; j < cols; j++) {
+            if (maze[i][j] === 1) {
+              ctx.fillStyle = "#2c3e50";
+            } else {
+              ctx.fillStyle = "white";
+            }
+
+            ctx.fillRect(j * cellSize, i * cellSize, cellSize, cellSize);
+            ctx.strokeStyle = "#ecf0f1";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(j * cellSize, i * cellSize, cellSize, cellSize);
+          }
+        }
+
+        for (const cell of visited) {
+          ctx.fillStyle = "rgba(52, 152, 219, 0.3)";
+          ctx.fillRect(
+            cell.y * cellSize,
+            cell.x * cellSize,
+            cellSize,
+            cellSize
+          );
+        }
+
+        for (const cell of path) {
+          ctx.fillStyle = "#f39c12";
+          ctx.fillRect(
+            cell.y * cellSize,
+            cell.x * cellSize,
+            cellSize,
+            cellSize
+          );
+        }
+
+        ctx.fillStyle = "#27ae60";
+        ctx.fillRect(
+          start.y * cellSize,
+          start.x * cellSize,
+          cellSize,
+          cellSize
+        );
+
+        ctx.fillStyle = "#e74c3c";
+        ctx.fillRect(end.y * cellSize, end.x * cellSize, cellSize, cellSize);
+      }
+
+      function solveMaze(algorithm) {
+        const startTime = performance.now();
+        let path = [];
+        let nodesExplored = 0;
+
+        if (algorithm === "dfs") {
+          const result = solveDFS();
+          path = result.path;
+          nodesExplored = result.explored;
+          document.getElementById("algorithm").textContent = "DFS";
+        } else if (algorithm === "bfs") {
+          const result = solveBFS();
+          path = result.path;
+          nodesExplored = result.explored;
+          document.getElementById("algorithm").textContent = "BFS";
+        } else if (algorithm === "backtrack") {
+          const result = solveBacktracking();
+          path = result.path;
+          nodesExplored = result.explored;
+          document.getElementById("algorithm").textContent = "Backtracking";
+        }
+
+        const endTime = performance.now();
+        const time = (endTime - startTime).toFixed(2);
+
+        drawMaze(path);
+
+        document.getElementById("pathLength").textContent = path.length;
+        document.getElementById("time").textContent = time;
+        document.getElementById("nodesExplored").textContent = nodesExplored;
+      }
+
+      function solveDFS() {
+        const visited = Array(rows)
+          .fill()
+          .map(() => Array(cols).fill(false));
+        const parent = Array(rows)
+          .fill()
+          .map(() => Array(cols).fill(null));
+        const stack = [];
+        let explored = 0;
+
+        stack.push(start);
+        visited[start.x][start.y] = true;
+
+        while (stack.length > 0) {
+          const current = stack.pop();
+          explored++;
+
+          if (current.x === end.x && current.y === end.y) {
+            return { path: reconstructPath(parent), explored };
+          }
+
+          for (let i = 0; i < 4; i++) {
+            const nx = current.x + dx[i];
+            const ny = current.y + dy[i];
+
+            if (
+              nx >= 0 &&
+              nx < rows &&
+              ny >= 0 &&
+              ny < cols &&
+              !visited[nx][ny] &&
+              maze[nx][ny] === 0
+            ) {
+              visited[nx][ny] = true;
+              parent[nx][ny] = current;
+              stack.push({ x: nx, y: ny });
+            }
+          }
+        }
+
+        return { path: [], explored };
+      }
+
+      function solveBFS() {
+        const visited = Array(rows)
+          .fill()
+          .map(() => Array(cols).fill(false));
+        const parent = Array(rows)
+          .fill()
+          .map(() => Array(cols).fill(null));
+        const queue = [];
+        let explored = 0;
+
+        queue.push(start);
+        visited[start.x][start.y] = true;
+
+        while (queue.length > 0) {
+          const current = queue.shift();
+          explored++;
+
+          if (current.x === end.x && current.y === end.y) {
+            return { path: reconstructPath(parent), explored };
+          }
+
+          for (let i = 0; i < 4; i++) {
+            const nx = current.x + dx[i];
+            const ny = current.y + dy[i];
+
+            if (
+              nx >= 0 &&
+              nx < rows &&
+              ny >= 0 &&
+              ny < cols &&
+              !visited[nx][ny] &&
+              maze[nx][ny] === 0
+            ) {
+              visited[nx][ny] = true;
+              parent[nx][ny] = current;
+              queue.push({ x: nx, y: ny });
+            }
+          }
+        }
+
+        return { path: [], explored };
+      }
+
+      function solveBacktracking() {
+        const visited = Array(rows)
+          .fill()
+          .map(() => Array(cols).fill(false));
+        const path = [];
+        let explored = 0;
+
+        function backtrack(x, y) {
+          if (x === end.x && y === end.y) {
+            path.push({ x, y });
+            return true;
+          }
+
+          if (
+            x < 0 ||
+            x >= rows ||
+            y < 0 ||
+            y >= cols ||
+            visited[x][y] ||
+            maze[x][y] === 1
+          ) {
+            return false;
+          }
+
+          visited[x][y] = true;
+          path.push({ x, y });
+          explored++;
+
+          for (let i = 0; i < 4; i++) {
+            const nx = x + dx[i];
+            const ny = y + dy[i];
+
+            if (backtrack(nx, ny)) {
+              return true;
+            }
+          }
+
+          path.pop();
+          return false;
+        }
+
+        backtrack(start.x, start.y);
+        return { path, explored };
+      }
+
+      function reconstructPath(parent) {
+        const path = [];
+        let current = end;
+
+        while (current !== null) {
+          path.push(current);
+          current = parent[current.x][current.y];
+        }
+
+        return path.reverse();
+      }
+
+      generateMaze();
+    </script>
+  </body>
+</html>
